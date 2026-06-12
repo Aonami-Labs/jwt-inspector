@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JWT Inspector — Token Analyzer &amp; Security Auditor</title>
+<meta name="description" content="Paste any JWT — get a full decode, expiry timeline, security audit, and BYOK AI analysis. No backend. Signature never leaves your browser.">
+<meta name="theme-color" content="#111217">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111217'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%230E32E8' stroke-width='2'/%3E%3Cpath d='M13 13l6 6M19 13l-6 6' stroke='%238FA7FF' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Khand:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#090A0F;--ink2:#3A3D46;--ink3:#6B7280;--ink4:#9AA0AB;
+  --soft-black:#111217;
+  --paper:#F4F4F6;--paper2:#E8E8EA;--paper3:#DDDEE3;--white:#FFFFFF;
+  --line:#C9CBD2;--line2:#B0B3BC;
+  --blue:#0E32E8;--indigo:#043EDB;--blue-bg:#EEF1FE;--blue-line:#AFC0FA;
+  --glow-soft:rgba(14,50,232,0.18);--glow-faint:rgba(14,50,232,0.08);
+  --red:#DC2626;--red-bg:#FCEAEA;--red-line:#F0B4B4;
+  --amber:#B45309;--amber-bg:#FEF3C7;--amber-line:#E8C98A;
+  --green:#16A34A;--green-bg:#E7F6EC;--green-line:#9BD9AE;
+  --violet:#5A1A8A;--violet-bg:#F5F0FC;--violet-line:#C8A0E0;
+  --teal:#0D7377;--teal-bg:#E8F7F7;--teal-line:#7CC5C8;
+  --r:6px;--r2:10px;--r3:14px;--r4:18px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Manrope',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* ── APP SHELL ── */
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+.sidebar{background:var(--white);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.main{min-width:0;padding:40px 48px 80px}
+
+/* ── SIDEBAR ── */
+.sb-top{padding:26px 22px 20px;border-bottom:1px solid var(--line)}
+.wordmark{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.wm-mark{width:30px;height:30px;background:var(--soft-black);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.wm-mark svg{width:16px;height:16px}
+.wm-name{font-family:'Khand',sans-serif;font-weight:600;font-size:20px;color:var(--ink);letter-spacing:-0.01em}
+.wm-sub{font-size:11px;color:var(--ink3);margin-left:40px;line-height:1.4}
+.sb-sec{padding:18px 22px;border-bottom:1px solid var(--line)}
+.sb-sec:last-child{border-bottom:none}
+.sb-lbl{font-size:10px;font-weight:600;color:var(--ink4);letter-spacing:0.12em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-bottom:10px}
+
+/* Provider tabs */
+.ptabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:12px}
+.ptab{padding:6px;border:1px solid var(--line);border-radius:var(--r);font-size:11px;font-weight:600;color:var(--ink3);background:transparent;cursor:pointer;text-align:center;transition:all .12s;font-family:'Manrope',sans-serif}
+.ptab:hover{background:var(--paper);border-color:var(--line2)}
+.ptab.on{background:var(--soft-black);color:#fff;border-color:var(--soft-black)}
+.ppanel{display:none}.ppanel.on{display:block}
+.fl{margin-bottom:10px}
+.fl-lbl{font-size:10px;color:var(--ink3);margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+.fl input{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px;font-family:'Manrope',sans-serif;font-size:12px;color:var(--ink);outline:none;transition:border-color .12s}
+.fl input:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px var(--glow-faint)}
+.fl input::placeholder{color:var(--ink4)}
+.mlist{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.mopt{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;transition:all .12s}
+.mopt:hover{background:var(--paper)}
+.mopt.on{border-color:var(--blue);background:var(--glow-faint)}
+.mradio{width:13px;height:13px;border:1.5px solid var(--line2);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.mopt.on .mradio{border-color:var(--blue)}
+.mradio::after{content:'';width:5px;height:5px;border-radius:50%;background:var(--blue);display:none}
+.mopt.on .mradio::after{display:block}
+.mname{font-size:11.5px;font-weight:500;color:var(--ink);flex:1}
+.mtag{font-size:10px;color:var(--ink3);font-family:'JetBrains Mono',monospace}
+.key-status{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink3);padding:7px 9px;background:var(--paper);border-radius:var(--r);border:1px solid var(--line);margin-top:10px}
+.kdot{width:6px;height:6px;border-radius:50%;background:var(--ink4);flex-shrink:0;transition:background .3s}
+.kdot.ok{background:var(--green)}
+
+/* History */
+.hist-empty{font-size:12px;color:var(--ink4);padding:4px 0}
+.hist-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:4px;cursor:pointer;transition:all .12s;background:transparent}
+.hist-item:hover{border-color:var(--line2);background:var(--paper)}
+.hist-alg{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--blue);flex-shrink:0;background:var(--blue-bg);padding:1px 6px;border-radius:20px;border:1px solid var(--blue-line)}
+.hist-sub{font-size:11.5px;color:var(--ink2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-age{font-size:10px;color:var(--ink4);font-family:'JetBrains Mono',monospace;flex-shrink:0}
+
+/* ── MAIN CONTENT ── */
+.ph{margin-bottom:32px}
+.eyebrow{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--blue);font-family:'Manrope',sans-serif;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.pt{font-family:'Khand',sans-serif;font-weight:600;font-size:42px;letter-spacing:-0.015em;line-height:1.04;margin-bottom:6px}
+.pt em{font-style:normal;color:var(--blue)}
+.ps{font-size:13px;color:var(--ink3);max-width:520px;line-height:1.6}
+
+/* ── TOKEN INPUT ── */
+.token-input-wrap{background:var(--soft-black);border-radius:var(--r4);overflow:hidden;margin-bottom:20px;border:2px solid transparent;transition:border-color .2s}
+.token-input-wrap.valid{border-color:rgba(14,50,232,0.3)}
+.token-input-wrap.invalid{border-color:rgba(220,38,38,0.4)}
+.ti-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0;color:rgba(255,255,255,0.4)}
+.ti-label{font-size:10px;font-family:'JetBrains Mono',monospace;letter-spacing:0.1em;text-transform:uppercase}
+.ti-actions{display:flex;gap:6px}
+.ti-btn{font-size:11px;color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);padding:4px 10px;border-radius:var(--r);cursor:pointer;font-family:'Manrope',sans-serif;transition:all .12s}
+.ti-btn:hover{background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.8)}
+#token-ta{width:100%;background:transparent;border:none;outline:none;resize:none;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:rgba(255,255,255,0.85);padding:12px 16px 16px;min-height:100px;display:block}
+#token-ta::placeholder{color:rgba(255,255,255,0.22)}
+
+/* Token error / segments */
+.token-error{display:none;margin:0 16px 12px;padding:8px 12px;background:rgba(220,38,38,0.15);border:1px solid rgba(220,38,38,0.3);border-radius:var(--r);font-size:12px;color:#fca5a5;font-family:'JetBrains Mono',monospace}
+.token-error.visible{display:block}
+.token-segments{display:none;padding:10px 16px 14px;border-top:1px solid rgba(255,255,255,0.07);gap:0;word-break:break-all;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;color:rgba(255,255,255,0.6)}
+.token-segments.visible{display:block}
+.seg-h{color:#8FA7FF}
+.seg-dot{color:rgba(255,255,255,0.25)}
+.seg-p{color:#9BD9AE}
+.seg-s{color:#7CC5C8}
+
+/* ── RESULTS ── */
+.results{display:none}
+.results.visible{display:block}
+
+/* Summary chips */
+.summary-strip{display:flex;align-items:center;gap:8px;margin-bottom:28px;flex-wrap:wrap}
+.sum-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:600;font-family:'Manrope',sans-serif;letter-spacing:0.02em}
+.sc-alg{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-line)}
+.sc-valid{background:var(--green-bg);color:var(--green);border:1px solid var(--green-line)}
+.sc-expired{background:var(--red-bg);color:var(--red);border:1px solid var(--red-line)}
+.sc-noexp{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-line)}
+.sc-claims{background:var(--paper2);color:var(--ink2);border:1px solid var(--line)}
+.sc-age{background:var(--paper2);color:var(--ink2);border:1px solid var(--line)}
+.sc-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0.7}
+
+/* 3-col grid */
+.decode-grid{display:grid;grid-template-columns:1fr 1.6fr 1.4fr;gap:14px;margin-bottom:16px;align-items:start}
+.d-card{background:var(--white);border:1px solid var(--line);border-radius:var(--r4);overflow:hidden}
+.d-card-head{padding:14px 18px 12px;border-bottom:1px solid var(--line);background:var(--paper);display:flex;align-items:center;gap:8px}
+.d-card-icon{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon-header{background:var(--blue-bg)}
+.icon-payload{background:var(--green-bg)}
+.icon-sig{background:var(--teal-bg)}
+.d-card-icon svg{width:12px;height:12px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-header svg{stroke:var(--blue)}
+.icon-payload svg{stroke:var(--green)}
+.icon-sig svg{stroke:var(--teal)}
+.d-card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--ink2)}
+.d-card-body{padding:14px 18px}
+
+/* Claim rows */
+.claim-row{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--paper);min-height:34px}
+.claim-row:last-child{border-bottom:none}
+.claim-key{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3);flex-shrink:0;padding-top:2px;min-width:64px;cursor:pointer;transition:color .12s}
+.claim-key:hover{color:var(--blue)}
+.claim-key.std{color:var(--blue);font-weight:500}
+.claim-val{flex:1;min-width:0}
+.cv-str{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink);word-break:break-all}
+.cv-num{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--violet)}
+.cv-bool-t{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--green);background:var(--green-bg);padding:1px 7px;border-radius:20px;border:1px solid var(--green-line)}
+.cv-bool-f{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--red);background:var(--red-bg);padding:1px 7px;border-radius:20px;border:1px solid var(--red-line)}
+.cv-ts{display:flex;flex-direction:column;gap:2px}
+.cv-ts-abs{font-size:12px;color:var(--ink);font-weight:500}
+.cv-ts-rel{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink3)}
+.cv-ts-exp{color:var(--red)}
+.cv-ts-soon{color:var(--amber)}
+.cv-arr{font-size:11.5px;color:var(--ink2)}
+.cv-obj{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink3);background:var(--paper);padding:4px 7px;border-radius:4px;border:1px solid var(--line)}
+.copy-val{display:none;width:16px;height:16px;opacity:0;flex-shrink:0;cursor:pointer;transition:opacity .12s;color:var(--ink4)}
+.claim-row:hover .copy-val{display:block;opacity:1}
+.copy-val:hover{color:var(--blue)}
+.copy-val svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+/* Signature card */
+.sig-alg-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sig-alg-chip{font-size:12px;font-weight:600;font-family:'JetBrains Mono',monospace;padding:4px 12px;border-radius:999px}
+.alg-rs{background:var(--green-bg);color:var(--green);border:1px solid var(--green-line)}
+.alg-hs{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-line)}
+.alg-es{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-line)}
+.alg-ps{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-line)}
+.alg-none{background:var(--red-bg);color:var(--red);border:1px solid var(--red-line)}
+.alg-unknown{background:var(--paper2);color:var(--ink3);border:1px solid var(--line)}
+.sig-val{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink3);word-break:break-all;line-height:1.6;background:var(--paper);padding:8px 10px;border-radius:var(--r);border:1px solid var(--line);margin-bottom:10px;cursor:pointer;transition:border-color .12s}
+.sig-val:hover{border-color:var(--line2)}
+.sig-note{font-size:11.5px;color:var(--ink3);line-height:1.6;padding:8px 10px;background:var(--paper);border-radius:var(--r);border-left:2px solid var(--line2)}
+
+/* ── TIMELINE ── */
+.timeline-wrap{background:var(--white);border:1px solid var(--line);border-radius:var(--r4);padding:22px 24px;margin-bottom:16px}
+.tl-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--ink2);margin-bottom:18px}
+.tl-bar-wrap{position:relative;height:6px;background:var(--paper2);border-radius:999px;margin:28px 0 24px}
+.tl-fill{position:absolute;top:0;left:0;height:100%;background:var(--green);border-radius:999px;transition:width .4s ease}
+.tl-fill.expired{background:var(--red)}
+.tl-marker{position:absolute;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:0;z-index:2}
+.tl-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--white);box-shadow:0 0 0 2px currentColor;flex-shrink:0}
+.tl-dot-iat{color:var(--ink3);background:var(--ink3)}
+.tl-dot-nbf{color:var(--amber);background:var(--amber)}
+.tl-dot-now{color:var(--blue);background:var(--blue)}
+.tl-dot-exp{color:var(--green);background:var(--green)}
+.tl-dot-exp.expired-dot{color:var(--red);background:var(--red)}
+.tl-label-top{font-size:9.5px;font-family:'JetBrains Mono',monospace;color:var(--ink3);white-space:nowrap;position:absolute;bottom:calc(100% + 14px);transform:translateX(-50%)}
+.tl-label-top.lbl-now{color:var(--blue);font-weight:600}
+.tl-label-bot{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--ink4);white-space:nowrap;position:absolute;top:calc(100% + 10px);transform:translateX(-50%)}
+.tl-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
+.tl-stat{text-align:center}
+.tl-stat-val{font-family:'Khand',sans-serif;font-weight:600;font-size:22px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.tl-stat-val.c-red{color:var(--red)}
+.tl-stat-val.c-green{color:var(--green)}
+.tl-stat-val.c-amber{color:var(--amber)}
+.tl-stat-lbl{font-size:10px;color:var(--ink3);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.06em;margin-top:2px}
+
+/* ── SECURITY AUDIT ── */
+.audit-wrap{background:var(--white);border:1px solid var(--line);border-radius:var(--r4);overflow:hidden;margin-bottom:16px}
+.audit-head{padding:14px 20px 12px;border-bottom:1px solid var(--line);background:var(--paper);display:flex;align-items:center;justify-content:space-between}
+.audit-title-row{display:flex;align-items:center;gap:10px}
+.audit-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--ink2)}
+.score-ring-wrap{display:flex;align-items:center;gap:8px}
+.score-val{font-family:'Khand',sans-serif;font-weight:600;font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.score-lbl{font-size:10px;color:var(--ink3);font-family:'JetBrains Mono',monospace}
+.findings{padding:8px 20px 12px}
+.finding{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--paper)}
+.finding:last-child{border-bottom:none}
+.f-sev{font-size:9px;font-family:'JetBrains Mono',monospace;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:0.05em;flex-shrink:0;margin-top:2px}
+.f-critical{background:rgba(220,38,38,0.15);color:var(--red);border:1px solid var(--red-line)}
+.f-high{background:var(--red-bg);color:var(--red);border:1px solid var(--red-line)}
+.f-medium{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-line)}
+.f-low{background:var(--paper2);color:var(--ink2);border:1px solid var(--line)}
+.f-info{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-line)}
+.f-pass{background:var(--green-bg);color:var(--green);border:1px solid var(--green-line)}
+.f-body{flex:1}
+.f-title{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:2px}
+.f-desc{font-size:12px;color:var(--ink3);line-height:1.5}
+
+/* ── AI ── */
+.ai-section{background:var(--white);border:1px solid var(--line);border-radius:var(--r4);overflow:hidden;margin-bottom:16px}
+.ai-head{padding:14px 20px 12px;border-bottom:1px solid var(--line);background:var(--paper);display:flex;align-items:center;justify-content:space-between}
+.ai-head-left{display:flex;align-items:center;gap:8px}
+.ai-head-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--ink2)}
+.ai-byok-badge{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--blue);background:var(--blue-bg);padding:2px 7px;border-radius:20px;border:1px solid var(--blue-line)}
+.ai-body{padding:20px}
+.ai-no-key{font-size:12.5px;color:var(--ink3);line-height:1.6}
+.ai-result{font-size:13.5px;color:var(--ink2);line-height:1.8;white-space:pre-wrap;display:none}
+.ai-result.visible{display:block}
+.ai-model-info{font-size:10px;color:var(--ink4);font-family:'JetBrains Mono',monospace;margin-top:12px;padding-top:12px;border-top:1px solid var(--paper)}
+.run-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 24px;background:var(--soft-black);color:#fff;border:none;border-radius:999px;font-family:'Manrope',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,transform .1s}
+.run-btn:hover{background:#000}
+.run-btn:active{transform:scale(0.98)}
+.run-btn:disabled{opacity:0.35;cursor:not-allowed}
+.run-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.run-btn.blue-btn{background:var(--blue)}
+.run-btn.blue-btn:hover{background:var(--indigo)}
+
+/* ── CLEARED / EMPTY ── */
+.empty-state{text-align:center;padding:60px 20px}
+.empty-icon{width:52px;height:52px;background:var(--paper2);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.empty-icon svg{width:24px;height:24px;fill:none;stroke:var(--ink3);stroke-width:1.8;stroke-linecap:round}
+.empty-title{font-family:'Khand',sans-serif;font-weight:600;font-size:22px;color:var(--ink2);margin-bottom:6px}
+.empty-sub{font-size:13px;color:var(--ink3)}
+
+/* ── TOAST ── */
+.toast-stack{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:999;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;background:var(--soft-black);color:white;padding:11px 14px;border-radius:12px;font-size:13px;font-family:'Manrope',sans-serif;box-shadow:0 8px 32px rgba(9,10,15,0.25);animation:toast-in .25s cubic-bezier(.2,.8,.2,1);max-width:320px;pointer-events:all}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px) scale(0.97)}to{opacity:1;transform:none}}
+.toast-ok{border-left:3px solid var(--green)}
+.toast-info{border-left:3px solid var(--blue)}
+.toast-err{border-left:3px solid var(--red)}
+
+/* ── UTILS ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .7s linear infinite;display:inline-block}
+@media(max-width:1000px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto}
+  .main{padding:24px 20px 60px}
+  .decode-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="wordmark">
+      <div class="wm-mark">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="16" cy="16" r="9" stroke="#8FA7FF" stroke-width="2"/>
+          <path d="M12 12l8 8M20 12l-8 8" stroke="#0E32E8" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="wm-name">JWT Inspector</span>
+    </div>
+    <div class="wm-sub">Token analyzer &amp; security auditor</div>
+  </div>
+
+  <!-- BYOK -->
+  <div class="sb-sec">
+    <div class="sb-lbl">AI Analysis (BYOK)</div>
+    <div class="ptabs">
+      <button class="ptab on" onclick="switchP('anthropic',this)">Anthropic</button>
+      <button class="ptab" onclick="switchP('openai',this)">OpenAI</button>
+      <button class="ptab" onclick="switchP('gemini',this)">Gemini</button>
+      <button class="ptab" onclick="switchP('groq',this)">Groq</button>
+    </div>
+
+    <div class="ppanel on" id="pp-anthropic">
+      <div class="fl"><div class="fl-lbl">API KEY</div><input type="password" id="k-anthropic" placeholder="sk-ant-api03-…" oninput="checkKey()"></div>
+      <div class="mlist">
+        <div class="mopt on" onclick="selModel(this,'claude-sonnet-4-6')"><div class="mradio"></div><span class="mname">Claude Sonnet 4.6</span><span class="mtag">recommended</span></div>
+        <div class="mopt" onclick="selModel(this,'claude-opus-4-8')"><div class="mradio"></div><span class="mname">Claude Opus 4.8</span><span class="mtag">best</span></div>
+        <div class="mopt" onclick="selModel(this,'claude-haiku-4-5-20251001')"><div class="mradio"></div><span class="mname">Claude Haiku</span><span class="mtag">fast</span></div>
+      </div>
+    </div>
+    <div class="ppanel" id="pp-openai">
+      <div class="fl"><div class="fl-lbl">API KEY</div><input type="password" id="k-openai" placeholder="sk-…" oninput="checkKey()"></div>
+      <div class="mlist">
+        <div class="mopt on" onclick="selModel(this,'gpt-4o')"><div class="mradio"></div><span class="mname">GPT-4o</span><span class="mtag">recommended</span></div>
+        <div class="mopt" onclick="selModel(this,'gpt-4o-mini')"><div class="mradio"></div><span class="mname">GPT-4o mini</span><span class="mtag">fast</span></div>
+      </div>
+    </div>
+    <div class="ppanel" id="pp-gemini">
+      <div class="fl"><div class="fl-lbl">API KEY</div><input type="password" id="k-gemini" placeholder="AIza…" oninput="checkKey()"></div>
+      <div class="mlist">
+        <div class="mopt on" onclick="selModel(this,'gemini-2.0-flash')"><div class="mradio"></div><span class="mname">Gemini 2.0 Flash</span><span class="mtag">recommended</span></div>
+        <div class="mopt" onclick="selModel(this,'gemini-1.5-pro')"><div class="mradio"></div><span class="mname">Gemini 1.5 Pro</span><span class="mtag">best</span></div>
+      </div>
+    </div>
+    <div class="ppanel" id="pp-groq">
+      <div class="fl"><div class="fl-lbl">API KEY</div><input type="password" id="k-groq" placeholder="gsk_…" oninput="checkKey()"></div>
+      <div class="mlist">
+        <div class="mopt on" onclick="selModel(this,'llama-3.3-70b-versatile')"><div class="mradio"></div><span class="mname">Llama 3.3 70B</span><span class="mtag">recommended</span></div>
+        <div class="mopt" onclick="selModel(this,'llama-3.1-8b-instant')"><div class="mradio"></div><span class="mname">Llama 3.1 8B</span><span class="mtag">fast</span></div>
+      </div>
+    </div>
+
+    <div class="key-status">
+      <div class="kdot" id="kdot"></div>
+      <span id="kstatus">No key — AI analysis disabled</span>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="sb-sec">
+    <div class="sb-lbl">Recent Tokens (session)</div>
+    <div id="hist-list"><div class="hist-empty">No tokens inspected yet.</div></div>
+    <button onclick="clearHistory()" style="margin-top:8px;font-size:11px;color:var(--ink4);background:transparent;border:none;cursor:pointer;padding:0;font-family:'Manrope',sans-serif" id="hist-clear-btn">Clear history</button>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="sb-sec" style="margin-top:auto">
+    <div style="font-size:10px;color:var(--ink4);line-height:1.7">
+      <strong style="color:var(--ink3)">JWT Inspector</strong> by Aonami Labs<br>
+      MIT · No backend · Fully in-browser<br>
+      Signature never leaves your tab.
+    </div>
+  </div>
+</aside>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<main class="main">
+  <div class="ph">
+    <div class="eyebrow">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Developer Security Tool
+    </div>
+    <div class="pt">Inspect any <em>JWT.</em></div>
+    <div class="ps">Paste a token and get an instant full decode — header, payload, expiry timeline, and an auditable security analysis. Everything runs in your browser. The signature never leaves your tab.</div>
+  </div>
+
+  <!-- TOKEN INPUT -->
+  <div class="token-input-wrap" id="ti-wrap">
+    <div class="ti-header">
+      <span class="ti-label">JSON Web Token</span>
+      <div class="ti-actions">
+        <button class="ti-btn" onclick="loadSample()">Load sample</button>
+        <button class="ti-btn" onclick="clearToken()">Clear</button>
+        <button class="ti-btn" onclick="copyToken()">Copy raw</button>
+      </div>
+    </div>
+    <textarea id="token-ta" rows="4" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+      placeholder="Paste any JWT here — eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...&#10;Bearer prefix is stripped automatically."
+      oninput="onTokenInput()"></textarea>
+    <div class="token-error" id="token-error"></div>
+    <div class="token-segments" id="token-segs"></div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div class="empty-state" id="empty-state">
+    <div class="empty-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div class="empty-title">No token yet</div>
+    <div class="empty-sub">Paste a JWT above or load the sample to see the full analysis.</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+
+    <!-- SUMMARY CHIPS -->
+    <div class="summary-strip" id="summary-strip"></div>
+
+    <!-- DECODE GRID: HEADER | PAYLOAD | SECURITY -->
+    <div class="decode-grid">
+      <!-- Header -->
+      <div class="d-card">
+        <div class="d-card-head">
+          <div class="d-card-icon icon-header">
+            <svg viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          </div>
+          <span class="d-card-title">Header</span>
+        </div>
+        <div class="d-card-body" id="header-body"></div>
+      </div>
+
+      <!-- Payload -->
+      <div class="d-card">
+        <div class="d-card-head">
+          <div class="d-card-icon icon-payload">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="12" y2="17"/></svg>
+          </div>
+          <span class="d-card-title">Payload</span>
+        </div>
+        <div class="d-card-body" id="payload-body"></div>
+      </div>
+
+      <!-- Security Audit -->
+      <div class="audit-wrap">
+        <div class="audit-head">
+          <div class="audit-title-row">
+            <div class="d-card-icon" style="width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--violet-bg)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <span class="audit-title">Security Audit</span>
+          </div>
+          <div class="score-ring-wrap">
+            <span class="score-val" id="score-val">—</span>
+            <div>
+              <div class="score-lbl">/ 100</div>
+              <div class="score-lbl" id="score-grade" style="font-size:11px;font-weight:600;color:var(--green)"></div>
+            </div>
+          </div>
+        </div>
+        <div class="findings" id="findings"></div>
+      </div>
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="timeline-wrap" id="timeline-wrap">
+      <div class="tl-title">Token Lifetime</div>
+      <div class="tl-bar-wrap" id="tl-bar-wrap">
+        <div class="tl-fill" id="tl-fill"></div>
+        <!-- markers injected by JS -->
+      </div>
+      <div class="tl-stats" id="tl-stats"></div>
+    </div>
+
+    <!-- AI ANALYSIS -->
+    <div class="ai-section">
+      <div class="ai-head">
+        <div class="ai-head-left">
+          <div class="d-card-icon" style="width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--paper2)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l2 2"/></svg>
+          </div>
+          <span class="ai-head-title">AI Analysis</span>
+          <span class="ai-byok-badge">BYOK</span>
+        </div>
+      </div>
+      <div class="ai-body">
+        <div class="ai-no-key" id="ai-no-key">Add an API key in the sidebar to get an AI-powered security analysis of this token — what it grants, what it lacks, and what to fix.</div>
+        <div style="display:none" id="ai-btn-wrap">
+          <button class="run-btn blue-btn" onclick="runAI()" id="ai-btn">
+            <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Analyze token security →
+          </button>
+        </div>
+        <div class="ai-result" id="ai-result"></div>
+        <div class="ai-model-info" id="ai-model-info" style="display:none"></div>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+
+</main>
+</div><!-- /app -->
+
+<!-- TOAST STACK -->
+<div class="toast-stack" id="toast-stack"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let provider = 'anthropic';
+let model = 'claude-sonnet-4-6';
+let decoded = null;
+let rawToken = '';
+let history = JSON.parse(sessionStorage.getItem('jwt_hist') || '[]');
+
+// ═══════════════════════════════════════════════════════
+// SIDEBAR — Provider / Key / Model
+// ═══════════════════════════════════════════════════════
+function switchP(id, btn) {
+  provider = id;
+  document.querySelectorAll('.ptab').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('.ppanel').forEach(p => p.classList.remove('on'));
+  document.getElementById('pp-' + id).classList.add('on');
+  const defs = { anthropic:'claude-sonnet-4-6', openai:'gpt-4o', gemini:'gemini-2.0-flash', groq:'llama-3.3-70b-versatile' };
+  model = defs[id] || '';
+  document.querySelectorAll('#pp-' + id + ' .mopt').forEach((o,i) => o.classList.toggle('on', i===0));
+  checkKey();
+}
+function selModel(el, m) {
+  model = m;
+  el.closest('.mlist').querySelectorAll('.mopt').forEach(o => o.classList.remove('on'));
+  el.classList.add('on');
+}
+function getKey() {
+  const el = document.getElementById('k-' + provider);
+  return el ? el.value.trim() : '';
+}
+function checkKey() {
+  const ok = !!getKey();
+  document.getElementById('kdot').className = 'kdot' + (ok ? ' ok' : '');
+  document.getElementById('kstatus').textContent = ok
+    ? provider.charAt(0).toUpperCase() + provider.slice(1) + ' · ' + model
+    : 'No key — AI analysis disabled';
+  const btnWrap = document.getElementById('ai-btn-wrap');
+  const noKey = document.getElementById('ai-no-key');
+  if (ok) { btnWrap.style.display = 'block'; noKey.style.display = 'none'; }
+  else    { btnWrap.style.display = 'none';  noKey.style.display = 'block'; }
+}
+
+// ═══════════════════════════════════════════════════════
+// JWT DECODER
+// ═══════════════════════════════════════════════════════
+function b64urlDecode(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = str.length % 4;
+  if (pad === 1) throw new Error('Invalid base64url string');
+  if (pad > 0) str += '='.repeat(4 - pad);
+  try { return JSON.parse(atob(str)); }
+  catch { throw new Error('Could not parse JSON from base64url segment'); }
+}
+
+function decodeJWT(token) {
+  token = token.replace(/^Bearer\s+/i, '').replace(/\s+/g, '').replace(/^["']|["']$/g, '').trim();
+  const parts = token.split('.');
+  if (parts.length !== 3) throw new Error(`Invalid JWT structure — expected 3 parts separated by dots, got ${parts.length}`);
+  return {
+    raw: token,
+    parts: parts,
+    header: b64urlDecode(parts[0]),
+    payload: b64urlDecode(parts[1]),
+    signature: parts[2]
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+// SECURITY AUDIT
+// ═══════════════════════════════════════════════════════
+function auditJWT(d) {
+  const { header, payload } = d;
+  const findings = [];
+  const now = Math.floor(Date.now() / 1000);
+  let score = 100;
+
+  // Algorithm
+  const alg = (header.alg || 'none').toLowerCase();
+  if (alg === 'none') {
+    findings.push({ sev:'critical', title:'Algorithm: none — no signature', desc:'This token has no cryptographic signature. Any payload can be accepted. This is the basis of the "alg:none" attack (CVE-2015-9235). Reject immediately.' });
+    score -= 40;
+  } else if (['hs256','hs384','hs512'].includes(alg)) {
+    findings.push({ sev:'info', title:`Symmetric HMAC (${header.alg})`, desc:'HMAC algorithms share the signing secret. Ensure the secret is ≥32 bytes of random data and never exposed in config, logs, or source.' });
+    score -= 5;
+  } else if (['rs256','rs384','rs512','ps256','ps384','ps512'].includes(alg)) {
+    findings.push({ sev:'pass', title:`Asymmetric RSA (${header.alg}) ✓`, desc:'RSA-based algorithm. Public-key verification means the private key stays with the issuer only. Prefer PS256/PS384/PS512 (PSS padding) over RS256 in new systems.' });
+  } else if (['es256','es384','es512'].includes(alg)) {
+    findings.push({ sev:'pass', title:`Asymmetric ECDSA (${header.alg}) ✓`, desc:'Elliptic-curve signature. Shorter keys with equivalent security. Good choice.' });
+  } else {
+    findings.push({ sev:'medium', title:`Unknown algorithm: ${header.alg}`, desc:'This algorithm is not in the standard set. Verify it is supported and implemented correctly in your stack.' });
+    score -= 10;
+  }
+
+  // Expiry
+  if (!payload.exp) {
+    findings.push({ sev:'high', title:'No expiry (exp) claim', desc:'This token never expires. Any leaked token is permanently valid. Always set a short exp — minutes to hours for access tokens.' });
+    score -= 20;
+  } else if (payload.exp < now) {
+    const ago = formatDur(now - payload.exp);
+    findings.push({ sev:'high', title:`Token expired ${ago} ago`, desc:`The exp claim (${fmtTs(payload.exp)}) is in the past. This token should be rejected by any compliant verifier.` });
+    score -= 25;
+  } else {
+    const ttl = payload.exp - now;
+    if (ttl > 86400 * 7) {
+      findings.push({ sev:'medium', title:`Long-lived token (${formatDur(ttl)} remaining)`, desc:'Access tokens lasting more than 24 hours give attackers a large window if stolen. Consider shorter lifetimes with refresh token rotation.' });
+      score -= 10;
+    } else if (ttl > 86400) {
+      findings.push({ sev:'low', title:`Token valid for ${formatDur(ttl)}`, desc:'Over 24 hours is long for an access token. If this is a refresh token or session token, document it explicitly.' });
+      score -= 5;
+    } else {
+      findings.push({ sev:'pass', title:`Expiry in ${formatDur(ttl)} ✓`, desc:`Token expires at ${fmtTs(payload.exp)}.` });
+    }
+  }
+
+  // Issuer
+  if (!payload.iss) {
+    findings.push({ sev:'medium', title:'Missing iss (Issuer) claim', desc:'Without an issuer, you cannot restrict token acceptance to a specific provider. Any token matching the algorithm could be accepted.' });
+    score -= 8;
+  } else {
+    findings.push({ sev:'pass', title:`Issuer: ${payload.iss} ✓`, desc:'Issuer claim present. Ensure your verifier validates iss against an allowlist.' });
+  }
+
+  // Audience
+  if (!payload.aud) {
+    findings.push({ sev:'medium', title:'Missing aud (Audience) claim', desc:'Without an audience claim, this token could be replayed against any service that trusts the same issuer.' });
+    score -= 8;
+  } else {
+    const audStr = Array.isArray(payload.aud) ? payload.aud.join(', ') : payload.aud;
+    findings.push({ sev:'pass', title:`Audience: ${audStr} ✓`, desc:'Audience claim present. Ensure your verifier checks aud matches the expected service identifier.' });
+  }
+
+  // Subject
+  if (!payload.sub) {
+    findings.push({ sev:'low', title:'Missing sub (Subject) claim', desc:'No subject. Usually represents the user or machine the token is for. Omitting it makes attribution harder.' });
+    score -= 3;
+  }
+
+  // Issued-at
+  if (!payload.iat) {
+    findings.push({ sev:'info', title:'Missing iat (Issued At) claim', desc:'Without iat you cannot enforce "token must be newer than X" policies, which limits some replay-detection strategies.' });
+    score -= 2;
+  }
+
+  // JWT ID
+  if (!payload.jti) {
+    findings.push({ sev:'info', title:'No jti (JWT ID) claim', desc:'A unique token ID enables single-use or revocation-list patterns. Without it, token replay detection relies entirely on expiry.' });
+  }
+
+  // Suspicious wide scopes / roles
+  const roles = payload.roles || payload.scope || payload.permissions;
+  if (roles) {
+    const str = JSON.stringify(roles).toLowerCase();
+    if (str.includes('admin') || str.includes('superuser') || str.includes('root') || str.includes('*')) {
+      findings.push({ sev:'medium', title:'Elevated privilege scope detected', desc:`Claims contain high-privilege keywords (admin/superuser/root/*). Verify this is expected and the token is scoped to the minimum necessary permissions.` });
+      score -= 5;
+    }
+  }
+
+  score = Math.max(0, Math.min(100, score));
+  let grade = 'Excellent';
+  if (score < 40) grade = 'Critical';
+  else if (score < 60) grade = 'Poor';
+  else if (score < 75) grade = 'Needs work';
+  else if (score < 90) grade = 'Good';
+  return { findings, score, grade };
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════
+const STD_CLAIMS = new Set(['iss','sub','aud','exp','nbf','iat','jti']);
+const TS_CLAIMS = new Set(['exp','nbf','iat']);
+
+function fmtTs(ts) {
+  try { return new Date(ts * 1000).toLocaleString(undefined, { dateStyle:'medium', timeStyle:'short' }); }
+  catch { return String(ts); }
+}
+function formatDur(sec) {
+  if (sec < 0) sec = -sec;
+  if (sec < 60) return sec + 's';
+  if (sec < 3600) return Math.floor(sec/60) + 'm ' + (sec%60) + 's';
+  if (sec < 86400) {
+    const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60);
+    return h + 'h' + (m ? ' ' + m + 'm' : '');
+  }
+  const d = Math.floor(sec/86400), h = Math.floor((sec%86400)/3600);
+  return d + 'd' + (h ? ' ' + h + 'h' : '');
+}
+function esc(s) {
+  return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderClaimValue(key, val) {
+  const now = Math.floor(Date.now() / 1000);
+  if (TS_CLAIMS.has(key) && typeof val === 'number') {
+    const abs = fmtTs(val);
+    const diff = val - now;
+    let rel = '', cls = '';
+    if (key === 'exp') {
+      if (diff < 0) { rel = 'expired ' + formatDur(-diff) + ' ago'; cls = 'cv-ts-exp'; }
+      else if (diff < 300) { rel = 'in ' + formatDur(diff) + ' ⚠️'; cls = 'cv-ts-soon'; }
+      else { rel = 'in ' + formatDur(diff); }
+    } else if (key === 'iat') {
+      rel = diff < 0 ? 'issued ' + formatDur(-diff) + ' ago' : 'issued in ' + formatDur(diff) + '?';
+    } else if (key === 'nbf') {
+      rel = diff < 0 ? 'valid since ' + formatDur(-diff) + ' ago' : 'valid in ' + formatDur(diff);
+    }
+    return `<div class="cv-ts"><span class="cv-ts-abs">${esc(abs)}</span><span class="cv-ts-rel ${cls}">${esc(rel)} <span style="opacity:0.6">(${val})</span></span></div>`;
+  }
+  if (typeof val === 'boolean') return val ? '<span class="cv-bool-t">true</span>' : '<span class="cv-bool-f">false</span>';
+  if (typeof val === 'number') return `<span class="cv-num mono">${esc(val)}</span>`;
+  if (Array.isArray(val)) return `<span class="cv-arr">${val.map(v => `<span style="display:inline-block;margin-right:5px;font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--paper2);padding:1px 6px;border-radius:4px">${esc(v)}</span>`).join('')}</span>`;
+  if (val !== null && typeof val === 'object') {
+    return `<span class="cv-obj">${esc(JSON.stringify(val, null, 2).slice(0, 120))}${JSON.stringify(val).length > 120 ? '…' : ''}</span>`;
+  }
+  // String — detect type
+  const str = String(val);
+  if (/^https?:\/\//.test(str)) {
+    return `<a href="${esc(str)}" target="_blank" rel="noopener" style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--blue);word-break:break-all">${esc(str.length > 60 ? str.slice(0,60)+'…' : str)}</a>`;
+  }
+  return `<span class="cv-str">${esc(str.length > 80 ? str.slice(0,80)+'…' : str)}</span>`;
+}
+
+function renderClaims(obj, container) {
+  container.innerHTML = '';
+  const entries = Object.entries(obj);
+  for (const [k, v] of entries) {
+    const row = document.createElement('div');
+    row.className = 'claim-row';
+    const keyEl = document.createElement('span');
+    keyEl.className = 'claim-key' + (STD_CLAIMS.has(k) ? ' std' : '');
+    keyEl.textContent = k;
+    keyEl.title = 'Click to copy key name';
+    keyEl.onclick = () => copyText(k);
+    const valEl = document.createElement('div');
+    valEl.className = 'claim-val';
+    valEl.innerHTML = renderClaimValue(k, v);
+    const copyEl = document.createElement('span');
+    copyEl.className = 'copy-val';
+    copyEl.title = 'Copy value';
+    copyEl.innerHTML = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>`;
+    copyEl.onclick = () => copyText(typeof v === 'object' ? JSON.stringify(v) : String(v));
+    row.appendChild(keyEl);
+    row.appendChild(valEl);
+    row.appendChild(copyEl);
+    container.appendChild(row);
+  }
+}
+
+function renderSig(d) {
+  const alg = (d.header.alg || 'none').toLowerCase();
+  let chipClass = 'alg-unknown';
+  if (alg === 'none') chipClass = 'alg-none';
+  else if (alg.startsWith('rs')) chipClass = 'alg-rs';
+  else if (alg.startsWith('hs')) chipClass = 'alg-hs';
+  else if (alg.startsWith('es')) chipClass = 'alg-es';
+  else if (alg.startsWith('ps')) chipClass = 'alg-ps';
+  const sigTrunc = d.signature.slice(0,48) + (d.signature.length > 48 ? '…' : '');
+  return `
+    <div class="sig-alg-row">
+      <span class="sig-alg-chip ${chipClass}">${esc(d.header.alg || 'none')}</span>
+    </div>
+    <div class="sig-val" onclick="copyText('${d.signature}')" title="Click to copy full signature">${esc(sigTrunc)}</div>
+    <div class="sig-note">JWT Inspector decodes; it does not verify. To verify, you need the public key or shared secret. The signature is never sent anywhere.</div>`;
+}
+
+function renderTimeline(payload) {
+  const now = Math.floor(Date.now() / 1000);
+  const iat = payload.iat, exp = payload.exp, nbf = payload.nbf;
+  if (!iat && !exp) {
+    document.getElementById('timeline-wrap').style.display = 'none';
+    return;
+  }
+  document.getElementById('timeline-wrap').style.display = '';
+
+  const start = iat ? iat : (exp ? exp - 3600 : now - 3600);
+  const end = exp ? exp : (iat ? iat + 3600 : now + 3600);
+  const span = end - start || 1;
+  const pct = v => Math.max(0, Math.min(100, ((v - start) / span) * 100));
+
+  const fill = document.getElementById('tl-fill');
+  const nowPct = pct(now);
+  fill.style.width = nowPct + '%';
+  fill.className = 'tl-fill' + (exp && exp < now ? ' expired' : '');
+
+  const barWrap = document.getElementById('tl-bar-wrap');
+  barWrap.querySelectorAll('.tl-marker').forEach(m => m.remove());
+
+  const addMarker = (pctVal, dotClass, labelTop, labelBot) => {
+    const m = document.createElement('div');
+    m.className = 'tl-marker';
+    m.style.left = pctVal + '%';
+    m.innerHTML = `
+      <div class="tl-label-top${dotClass.includes('now') ? ' lbl-now' : ''}">${esc(labelTop)}</div>
+      <div class="tl-dot ${dotClass}"></div>
+      <div class="tl-label-bot">${esc(labelBot)}</div>`;
+    barWrap.appendChild(m);
+  };
+
+  if (iat) addMarker(pct(iat), 'tl-dot-iat', 'iat', fmtTs(iat).split(',')[0]);
+  if (nbf && nbf !== iat) addMarker(pct(nbf), 'tl-dot-nbf', 'nbf', fmtTs(nbf).split(',')[0]);
+  addMarker(nowPct, 'tl-dot-now', 'now', '');
+  if (exp) addMarker(pct(exp), exp < now ? 'tl-dot-exp expired-dot' : 'tl-dot-exp', 'exp', fmtTs(exp).split(',')[0]);
+
+  // Stats
+  const stats = [];
+  if (iat) {
+    const age = now - iat;
+    stats.push({ val: formatDur(age), lbl: 'Token age', cls: '' });
+  }
+  if (iat && exp) {
+    const total = exp - iat;
+    stats.push({ val: formatDur(total), lbl: 'Total lifetime', cls: '' });
+  }
+  if (exp) {
+    const ttl = exp - now;
+    stats.push({ val: formatDur(Math.abs(ttl)), lbl: ttl < 0 ? 'Expired ago' : 'Remaining', cls: ttl < 0 ? 'c-red' : ttl < 300 ? 'c-amber' : 'c-green' });
+  }
+  document.getElementById('tl-stats').innerHTML = stats.map(s =>
+    `<div class="tl-stat"><div class="tl-stat-val ${s.cls}">${s.val}</div><div class="tl-stat-lbl">${s.lbl}</div></div>`
+  ).join('');
+}
+
+function renderSummaryStrip(d, audit) {
+  const now = Math.floor(Date.now() / 1000);
+  const exp = d.payload.exp;
+  const alg = d.header.alg || 'none';
+  const claimsCount = Object.keys(d.payload).length;
+  let expiryChip = '';
+  if (!exp) {
+    expiryChip = `<span class="sum-chip sc-noexp">⚠ No expiry</span>`;
+  } else if (exp < now) {
+    expiryChip = `<span class="sum-chip sc-expired"><span class="sc-dot"></span> Expired ${formatDur(now - exp)} ago</span>`;
+  } else {
+    expiryChip = `<span class="sum-chip sc-valid"><span class="sc-dot"></span> Valid · ${formatDur(exp - now)} left</span>`;
+  }
+  const iat = d.payload.iat;
+  const ageChip = iat ? `<span class="sum-chip sc-age">Issued ${formatDur(now - iat)} ago</span>` : '';
+  document.getElementById('summary-strip').innerHTML = `
+    <span class="sum-chip sc-alg">${esc(alg)}</span>
+    ${expiryChip}
+    <span class="sum-chip sc-claims">${claimsCount} claim${claimsCount !== 1 ? 's' : ''}</span>
+    ${ageChip}
+    <span class="sum-chip sc-claims" style="background:var(--violet-bg);color:var(--violet);border-color:var(--violet-line)">${audit.score}/100 · ${audit.grade}</span>
+  `;
+}
+
+function renderAudit(audit) {
+  // Score color
+  const sc = audit.score;
+  const scoreEl = document.getElementById('score-val');
+  const gradeEl = document.getElementById('score-grade');
+  scoreEl.textContent = sc;
+  scoreEl.style.color = sc >= 85 ? 'var(--green)' : sc >= 65 ? 'var(--amber)' : 'var(--red)';
+  gradeEl.textContent = audit.grade;
+  gradeEl.style.color = sc >= 85 ? 'var(--green)' : sc >= 65 ? 'var(--amber)' : 'var(--red)';
+
+  document.getElementById('findings').innerHTML = audit.findings.map(f => `
+    <div class="finding">
+      <span class="f-sev f-${f.sev}">${f.sev === 'pass' ? '✓ OK' : f.sev.toUpperCase()}</span>
+      <div class="f-body">
+        <div class="f-title">${esc(f.title)}</div>
+        <div class="f-desc">${esc(f.desc)}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderTokenSegments(parts) {
+  const el = document.getElementById('token-segs');
+  el.innerHTML = `<span class="seg-h">${esc(parts[0])}</span><span class="seg-dot">.</span><span class="seg-p">${esc(parts[1].slice(0,60))}${parts[1].length > 60 ? '…' : ''}</span><span class="seg-dot">.</span><span class="seg-s">${esc(parts[2].slice(0,24))}…</span>`;
+  el.classList.add('visible');
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN DECODE FLOW
+// ═══════════════════════════════════════════════════════
+let decodeTimer = null;
+function onTokenInput() {
+  clearTimeout(decodeTimer);
+  decodeTimer = setTimeout(processToken, 150);
+}
+
+function processToken() {
+  const raw = document.getElementById('token-ta').value.trim();
+  const tiWrap = document.getElementById('ti-wrap');
+  const errEl = document.getElementById('token-error');
+  const segsEl = document.getElementById('token-segs');
+
+  if (!raw) {
+    tiWrap.className = 'token-input-wrap';
+    errEl.classList.remove('visible');
+    segsEl.classList.remove('visible');
+    document.getElementById('results').classList.remove('visible');
+    document.getElementById('empty-state').style.display = '';
+    decoded = null; rawToken = '';
+    return;
+  }
+
+  try {
+    decoded = decodeJWT(raw);
+    rawToken = raw;
+    tiWrap.className = 'token-input-wrap valid';
+    errEl.classList.remove('visible');
+
+    renderTokenSegments(decoded.parts);
+    const audit = auditJWT(decoded);
+    renderSummaryStrip(decoded, audit);
+    renderClaims(decoded.header, document.getElementById('header-body'));
+    renderClaims(decoded.payload, document.getElementById('payload-body'));
+
+    // Inject signature section into 3rd grid column
+    // The audit-wrap IS the 3rd column; we inject sig above it separately via a sibling
+    const sigInPayload = `<div style="margin-top:12px;border-top:1px solid var(--paper);padding-top:12px">${renderSig(decoded)}</div>`;
+    // Actually render signature BELOW the audit in the same card for space efficiency
+    document.getElementById('findings').insertAdjacentHTML('afterend',
+      `<div id="sig-section" style="padding:14px 20px 16px;border-top:1px solid var(--line)">${renderSig(decoded)}</div>`);
+    // (safe: we clear results before re-rendering)
+
+    renderAudit(audit);
+    renderTimeline(decoded.payload);
+
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results').classList.add('visible');
+
+    // Reset AI
+    document.getElementById('ai-result').classList.remove('visible');
+    document.getElementById('ai-result').textContent = '';
+    document.getElementById('ai-model-info').style.display = 'none';
+    if (getKey()) {
+      document.getElementById('ai-btn-wrap').style.display = 'block';
+      document.getElementById('ai-no-key').style.display = 'none';
+      document.getElementById('ai-btn').disabled = false;
+      document.getElementById('ai-btn').innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Analyze token security →`;
+    }
+
+    // Add to history
+    addToHistory(decoded);
+
+  } catch (e) {
+    tiWrap.className = 'token-input-wrap invalid';
+    errEl.textContent = '⚠ ' + e.message;
+    errEl.classList.add('visible');
+    segsEl.classList.remove('visible');
+    document.getElementById('results').classList.remove('visible');
+    document.getElementById('empty-state').style.display = '';
+    decoded = null;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// AI ANALYSIS
+// ═══════════════════════════════════════════════════════
+async function runAI() {
+  if (!decoded) return;
+  const key = getKey();
+  if (!key) { toast('Add an API key in the sidebar first.', 'err'); return; }
+
+  const btn = document.getElementById('ai-btn');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spin">↻</span> Analyzing…`;
+
+  const audit = auditJWT(decoded);
+  const facts = JSON.stringify({
+    header: decoded.header,
+    payload: decoded.payload,
+    securityScore: audit.score,
+    securityGrade: audit.grade,
+    findings: audit.findings.map(f => ({ severity: f.sev, title: f.title }))
+  }, null, 2);
+
+  const prompt = `You are a senior security engineer reviewing a JWT.
+
+Decoded token (signature excluded — never share the raw signature):
+\`\`\`json
+${facts}
+\`\`\`
+
+Write a concise but thorough security review covering:
+1. **What this token grants** — who the subject is, what service/audience it's for, what permissions/roles/scopes are present.
+2. **Security posture** — evaluate the algorithm choice, expiry strategy, and presence/absence of standard claims.
+3. **Specific risks** — list any concrete attack vectors or misuse scenarios this token configuration enables.
+4. **Recommended fixes** — prioritized, actionable. Be specific (e.g. "add aud: api.yourservice.com", not just "add audience claim").
+
+Be direct. No filler. Write as if briefing a developer 5 minutes before a prod deploy.`;
+
+  try {
+    const text = await callAI(prompt, key);
+    const resultEl = document.getElementById('ai-result');
+    resultEl.textContent = text;
+    resultEl.classList.add('visible');
+    document.getElementById('ai-model-info').textContent = `Analyzed by ${provider} · ${model} · Claims sent, signature excluded.`;
+    document.getElementById('ai-model-info').style.display = 'block';
+    btn.innerHTML = `✓ Analysis complete`;
+  } catch(e) {
+    toast('AI error: ' + e.message, 'err');
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Analyze token security →`;
+  }
+}
+
+async function callAI(prompt, key) {
+  if (provider === 'anthropic') {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model,max_tokens:1500,messages:[{role:'user',content:prompt}]})
+    });
+    if (!r.ok) throw new Error(await r.text());
+    return (await r.json()).content[0].text;
+  }
+  if (provider === 'openai' || provider === 'groq') {
+    const base = provider === 'groq' ? 'https://api.groq.com/openai' : 'https://api.openai.com';
+    const r = await fetch(base+'/v1/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model,max_tokens:1500,messages:[{role:'user',content:prompt}]})
+    });
+    if (!r.ok) throw new Error(await r.text());
+    return (await r.json()).choices[0].message.content;
+  }
+  if (provider === 'gemini') {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+    });
+    if (!r.ok) throw new Error(await r.text());
+    return (await r.json()).candidates[0].content.parts[0].text;
+  }
+  throw new Error('Unknown provider');
+}
+
+// ═══════════════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════════════
+function addToHistory(d) {
+  const sub = d.payload.sub || d.payload.email || d.payload.name || '—';
+  const alg = d.header.alg || 'none';
+  const entry = { raw: d.raw, alg, sub: String(sub).slice(0, 28), ts: Date.now() };
+  history = [entry, ...history.filter(h => h.raw !== d.raw)].slice(0, 8);
+  sessionStorage.setItem('jwt_hist', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById('hist-list');
+  if (!history.length) { el.innerHTML = '<div class="hist-empty">No tokens inspected yet.</div>'; return; }
+  el.innerHTML = history.map((h, i) => {
+    const age = Math.floor((Date.now() - h.ts) / 1000);
+    return `<div class="hist-item" onclick="loadHistory(${i})">
+      <span class="hist-alg">${esc(h.alg)}</span>
+      <span class="hist-sub">${esc(h.sub)}</span>
+      <span class="hist-age">${formatDur(age)} ago</span>
+    </div>`;
+  }).join('');
+}
+
+function loadHistory(i) {
+  document.getElementById('token-ta').value = history[i].raw;
+  processToken();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function clearHistory() {
+  history = [];
+  sessionStorage.removeItem('jwt_hist');
+  renderHistory();
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+function clearToken() {
+  document.getElementById('token-ta').value = '';
+  processToken();
+}
+
+function copyToken() {
+  if (!rawToken) return;
+  copyText(rawToken);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => toast('Copied', 'ok'));
+}
+
+function toast(msg, type='info') {
+  const stack = document.getElementById('toast-stack');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  stack.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// Sample JWT — a realistic RS256 token (expired, for demo only)
+const SAMPLE = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InByb2QtcnNhLTIwMjQifQ.eyJzdWIiOiJ1c2VyXzAxSldCMlQ4UDlLWVZNWk5QUkdaTkRRWEoiLCJlbWFpbCI6ImFsaWNlQGV4YW1wbGUuY29tIiwibmFtZSI6IkFsaWNlIFNtaXRoIiwicm9sZXMiOlsidXNlciIsImFuYWx5c3QiXSwib3JnIjoiYWNtZS1jb3JwIiwicGxhbiI6InBybyIsImlzcyI6Imh0dHBzOi8vYXV0aC5hY21lY29ycC5jb20iLCJhdWQiOiJodHRwczovL2FwaS5hY21lY29ycC5jb20iLCJpYXQiOjE3NDkzNjE3MTYsImV4cCI6MTc0OTM2NTMxNiwibmJmIjoxNzQ5MzYxNzE2LCJqdGkiOiJ0b2tlbl84Z0g3SnQyZlFwIn0.SIG_PLACEHOLDER_NOT_REAL';
+
+function loadSample() {
+  document.getElementById('token-ta').value = SAMPLE;
+  processToken();
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+renderHistory();
+checkKey();
+// Override processToken to clear stale sig section before re-render
+const _origProcess = processToken;
+// Patch: before rendering, clear old sig-section if present
+const origProcessToken = processToken;
+window.processToken = function() {
+  const old = document.getElementById('sig-section');
+  if (old) old.remove();
+  origProcessToken();
+};
+// Wire textarea
+document.getElementById('token-ta').addEventListener('input', onTokenInput);
+</script>
+</body>
+</html>
